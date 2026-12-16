@@ -19,6 +19,10 @@ const {
     verifyPaymentController
 } = require("../controllers/payment.controllers");
 
+const {
+    razorpayWebhookController
+} = require("../controllers/payment.webhook.controllers");
+
 
 router.post(
     "/create-order",
@@ -33,6 +37,11 @@ router.post(
     authenticate,
     validate(verifyPaymentSchema),
     verifyPaymentController
+);
+
+router.post(
+    "/webhook",
+    razorpayWebhookController
 );
 
 module.exports = router;
