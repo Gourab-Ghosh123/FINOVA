@@ -1,7 +1,11 @@
 const pool = require("../config/database");
 
-const createWebhookEvent = async (eventId, eventType, payload) => {
-
+ const createWebhookEvent = async (
+    client,
+    eventId,
+    eventType,
+    payload
+) => {
     const query = `
         INSERT INTO webhook_events (
             event_id,
@@ -9,35 +13,38 @@ const createWebhookEvent = async (eventId, eventType, payload) => {
             payload
         )
         VALUES ($1, $2, $3)
+        ON CONFLICT (event_id) DO NOTHING
         RETURNING *;
     `;
 
-    const values = [
-        eventId,
-        eventType,
-        payload
-    ];
+    const values = [eventId, eventType, payload];
 
-    const result = await pool.query(query, values);
-
-    return result.rows[0];
-};
-
-const findWebhookEventByEventId = async (eventId) => {
-
-    const query = `
-        SELECT *
-        FROM webhook_events
-        WHERE event_id = $1;
-    `;
-
-    const result = await pool.query(query, [eventId]);
+    const result = await client.query(query, values);
 
     return result.rows[0] || null;
 };
 
-const updateWebhookEventStatus = async (eventId, status) => {
+const findWebhookEventByEventId = async (
+    client,
+    eventId
+) => {
+    const query = `
+        SELECT *
+        FROM webhook_events
+        WHERE event_id = $1
+        FOR UPDATE;
+    `;
 
+    const result = await client.query(query, [eventId]);
+
+    return result.rows[0] || null;
+};
+
+const updateWebhookEventStatus = async (
+    client,
+    eventId,
+    status
+) => {
     const query = `
         UPDATE webhook_events
         SET
@@ -50,12 +57,9 @@ const updateWebhookEventStatus = async (eventId, status) => {
         RETURNING *;
     `;
 
-    const values = [
-        status,
-        eventId
-    ];
+    const values = [status, eventId];
 
-    const result = await pool.query(query, values);
+    const result = await client.query(query, values);
 
     return result.rows[0] || null;
 };

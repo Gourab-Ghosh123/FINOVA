@@ -22,7 +22,8 @@ const {
     updatePaymentAttempt,
     markPaymentOrderSuccess,
     findPaymentOrderForUpdate ,
-    findCapturedAttemptByPaymentOrderId
+    findCapturedAttemptByPaymentOrderId,
+    findPaymentOrderForWebhookUpdate
 } = require("../repository/payment.repository");
 
 const {AppError} = require("../errors/AppError");
@@ -153,6 +154,253 @@ const createPaymentOrderService = async (userId, accountId, amountPaise) => {
 
 };
 
+const processCapturedPayment = async (
+    dbClient,
+    paymentOrder,
+    razorpayPayment,
+    source
+) => {
+
+    // Step 1: Lock the payment order
+    let lockedPaymentOrder;
+
+    if (source === "CHECKOUT") {
+        lockedPaymentOrder = await findPaymentOrderForUpdate(
+            dbClient,
+            paymentOrder.gateway_order_id,
+            paymentOrder.user_id
+        );
+    } else if (source === "WEBHOOK") {
+        lockedPaymentOrder = await findPaymentOrderForWebhookUpdate(
+            dbClient,
+            paymentOrder.gateway_order_id
+        );
+    } else {
+        throw new AppError("Invalid payment processing source", 400);
+    }
+
+    if (!lockedPaymentOrder) {
+        throw new AppError("Payment order not found", 404);
+    }
+
+    // Step 2: Revalidate payment details
+    if (
+        lockedPaymentOrder.gateway_order_id !== razorpayPayment.order_id ||
+        Number(lockedPaymentOrder.amount_paise) !== razorpayPayment.amount ||
+        lockedPaymentOrder.currency !== razorpayPayment.currency
+    ) {
+        throw new AppError(
+            "Payment details do not match our order",
+            400
+        );
+    }
+
+    // Step 2: Revalidate payment details
+    if (
+        lockedPaymentOrder.gateway_order_id !== razorpayPayment.order_id ||
+        Number(lockedPaymentOrder.amount_paise) !== razorpayPayment.amount ||
+        lockedPaymentOrder.currency !== razorpayPayment.currency
+    ) {
+        throw new AppError(
+            "Payment details do not match our order",
+            400
+        );
+    }
+
+    // Step 4: Only pending orders can be processed
+    if (lockedPaymentOrder.status !== "PENDING") {
+        throw new AppError(
+            "Payment order cannot be processed",
+            409
+        );
+    }
+
+    // Step 5: Lock the wallet account
+    const account = await getAccountForUpdate(
+        dbClient,
+        lockedPaymentOrder.account_id
+    );
+
+    if (!account) {
+        throw new AppError("Wallet account not found", 404);
+    }
+
+    // Verify account ownership
+    if (
+        String(account.user_id) !==
+        String(lockedPaymentOrder.user_id)
+    ) {
+        throw new AppError(
+            "Payment order does not belong to this wallet account",
+            403
+        );
+    }
+
+    // Verify account status
+    if (account.status !== "ACTIVE") {
+        throw new AppError(
+            "Cannot credit an inactive wallet account",
+            400
+        );
+    }
+
+    // Step 6: Check whether this payment attempt already exists
+    const existingAttempt = await findPaymentAttemptByGatewayPaymentId(
+        dbClient,
+        razorpayPayment.id
+    );
+
+    if (existingAttempt) {
+
+        if (
+            String(existingAttempt.payment_order_id) !==
+            String(lockedPaymentOrder.id)
+        ) {
+            throw new AppError(
+                "Payment attempt belongs to another order",
+                409
+            );
+        }
+
+        if (existingAttempt.status === "CAPTURED") {
+            throw new AppError(
+                "Payment attempt is already captured but payment order is still pending. Manual reconciliation required.",
+                409
+            );
+        }
+    }
+
+    // Step 7: Update or create the payment attempt
+    if (existingAttempt) {
+
+        const updatedAttempt = await updatePaymentAttempt(
+            dbClient,
+            razorpayPayment.id,
+            {
+                status: "CAPTURED",
+                method: razorpayPayment.method,
+                failureReason: null
+            }
+        );
+
+        if (!updatedAttempt) {
+            throw new AppError(
+                "Unable to update payment attempt",
+                500
+            );
+        }
+
+    } else {
+
+        const capturedAttempt = await findCapturedAttemptByPaymentOrderId(
+            dbClient,
+            lockedPaymentOrder.id
+        );
+
+        if (capturedAttempt) {
+            throw new AppError(
+                "Another payment attempt is already captured for this order. Manual reconciliation required.",
+                409
+            );
+        }
+
+        const createdAttempt = await createPaymentAttempt(
+            dbClient,
+            {
+                paymentOrderId: lockedPaymentOrder.id,
+                gatewayPaymentId: razorpayPayment.id,
+                amountPaise: lockedPaymentOrder.amount_paise,
+                status: "CAPTURED",
+                method: razorpayPayment.method
+            }
+        );
+
+        if (!createdAttempt) {
+            throw new AppError(
+                "Unable to create payment attempt",
+                500
+            );
+        }
+    }
+
+    // Step 8: Credit the wallet
+    const updatedAccount = await updateBalance(
+        dbClient,
+        lockedPaymentOrder.account_id,
+        lockedPaymentOrder.amount_paise
+    );
+
+    if (!updatedAccount) {
+        throw new AppError("Unable to credit wallet", 500);
+    }
+
+    if (
+        String(updatedAccount.id) !==
+        String(lockedPaymentOrder.account_id)
+    ) {
+        throw new AppError(
+            "Updated wallet account does not match payment order",
+            500
+        );
+    }
+
+    // Step 9: Create the deposit transaction
+    const transaction = await createDepositTransaction(
+        dbClient,
+        `PAY_${lockedPaymentOrder.order_id}`,
+        lockedPaymentOrder.account_id,
+        lockedPaymentOrder.amount_paise
+    );
+
+    if (!transaction) {
+        throw new AppError(
+            "Unable to create deposit transaction",
+            500
+        );
+    }
+
+    // Step 10: Create the CREDIT ledger entry
+    const ledgerEntry = await createLedgerEntry(
+        dbClient,
+        transaction.id,
+        lockedPaymentOrder.account_id,
+        "CREDIT",
+        lockedPaymentOrder.amount_paise
+    );
+
+    if (!ledgerEntry) {
+        throw new AppError(
+            "Unable to create ledger entry",
+            500
+        );
+    }
+
+    // Step 11: Mark the payment order as successful
+    const successfulPaymentOrder = await markPaymentOrderSuccess(
+        dbClient,
+        lockedPaymentOrder.order_id,
+        razorpayPayment.id
+    );
+
+    if (!successfulPaymentOrder) {
+        throw new AppError(
+            "Unable to mark payment order as successful",
+            409
+        );
+    }
+
+    // Step 12: Return successful payment details
+    return {
+        message: "Payment processed and wallet credited successfully",
+        orderId: lockedPaymentOrder.order_id,
+        paymentId: razorpayPayment.id,
+        amountPaise: lockedPaymentOrder.amount_paise,
+        status: "SUCCESS",
+        alreadyProcessed: false
+    };
+
+};
+
 const verifyPayment = async (
     userId,
     razorpay_order_id,
@@ -225,229 +473,19 @@ try {
     await dbClient.query("BEGIN");
     transactionStarted = true;
 
-    // Lock the payment order to prevent duplicate processing
-    const lockedPaymentOrder = await findPaymentOrderForUpdate(
+    const result = await processCapturedPayment(
         dbClient,
-        razorpay_order_id,
-        userId
+        paymentOrder,
+        razorpayPayment,
+        "CHECKOUT"
     );
-
-    if (!lockedPaymentOrder) {
-        throw new AppError("Payment order not found", 404);
-    }
-
-    // Revalidate payment details using the locked database record
-if (
-    lockedPaymentOrder.gateway_order_id !== razorpay_order_id ||
-    Number(lockedPaymentOrder.amount_paise) !== razorpayPayment.amount ||
-    lockedPaymentOrder.currency !== razorpayPayment.currency
-) {
-    throw new AppError(
-        "Locked payment order details do not match Razorpay payment",
-        400
-    );
-}
-
-    // If already successful, never credit the wallet again
-    if (lockedPaymentOrder.status === "SUCCESS") {
-
-    // Same payment ID means this is a safe retry
-    if (
-        lockedPaymentOrder.gateway_payment_id !==
-        razorpay_payment_id
-    ) {
-        throw new AppError(
-            "A different payment is already recorded for this order. Manual reconciliation required.",
-            409
-        );
-    }
 
     await dbClient.query("COMMIT");
-     transactionStarted = false;
+    transactionStarted = false;
 
-    return {
-        message: "Payment was already processed",
-        orderId: lockedPaymentOrder.order_id,
-        paymentId: lockedPaymentOrder.gateway_payment_id,
-        status: "SUCCESS",
-        alreadyProcessed: true
-    };
-}
+    return result;
 
-    if (lockedPaymentOrder.status !== "PENDING") {
-        throw new AppError("Payment order cannot be processed", 409);
-    }
-
-    // Lock the user's wallet account
-    const account = await getAccountForUpdate(
-        dbClient,
-        lockedPaymentOrder.account_id
-    );
-
-    if (!account) {
-        throw new AppError("Wallet account not found", 404);
-    }
-
-    if (
-    String(account.user_id) !== String(lockedPaymentOrder.user_id)
-) {
-    throw new AppError(
-        "Payment order does not belong to this wallet account",
-        403
-    );
-}
-
-    if (account.status !== "ACTIVE") {
-    throw new AppError(
-        "Cannot credit an inactive wallet account",
-        400
-    );
-}
-
-    // Check whether this Razorpay payment attempt already exists
-    const existingAttempt = await findPaymentAttemptByGatewayPaymentId(
-        dbClient,
-        razorpay_payment_id
-    );
-
-    if (existingAttempt) {
-        if (
-            String(existingAttempt.payment_order_id) !==
-            String(lockedPaymentOrder.id)
-        ) {
-            throw new AppError("Payment attempt belongs to another order", 409);
-        }
-
-       if (existingAttempt.status === "CAPTURED") {
-    throw new AppError(
-        "Payment attempt is already captured but payment order is still pending. Manual reconciliation required.",
-        409
-    );
-}
-
-const updatedAttempt = await updatePaymentAttempt(
-    dbClient,
-    razorpay_payment_id,
-    {
-        status: "CAPTURED",
-        method: razorpayPayment.method,
-        failureReason: null
-    }
-);
-
-if (!updatedAttempt) {
-    throw new AppError(
-        "Unable to update payment attempt",
-        500
-    );
-}
-    } 
- else {
-
-    const capturedAttempt = await findCapturedAttemptByPaymentOrderId(
-        dbClient,
-        lockedPaymentOrder.id
-    );
-
-    if (capturedAttempt) {
-        throw new AppError(
-            "Another payment attempt is already captured for this order. Manual reconciliation required.",
-            409
-        );
-    }
-
-    const createdAttempt = await createPaymentAttempt(dbClient, {
-        paymentOrderId: lockedPaymentOrder.id,
-        gatewayPaymentId: razorpay_payment_id,
-        amountPaise: lockedPaymentOrder.amount_paise,
-        status: "CAPTURED",
-        method: razorpayPayment.method
-    });
-
-    if (!createdAttempt) {
-        throw new AppError(
-            "Unable to create payment attempt",
-            500
-        );
-    }
-}
-
-    // Credit the wallet
-    const updatedAccount = await updateBalance(
-        dbClient,
-        lockedPaymentOrder.account_id,
-        lockedPaymentOrder.amount_paise
-    );
-
-    if (!updatedAccount) {
-        throw new AppError("Unable to credit wallet", 500);
-    }
-
-    if (
-    String(updatedAccount.id) !==
-    String(lockedPaymentOrder.account_id)
-) {
-    throw new AppError(
-        "Updated wallet account does not match payment order",
-        500
-    );
-}
-
-    // Create a deposit transaction
-    const transaction = await createDepositTransaction(
-        dbClient,
-        `PAY_${lockedPaymentOrder.order_id}`,
-        lockedPaymentOrder.account_id,
-        lockedPaymentOrder.amount_paise
-    );
-
-    if (!transaction) {
-    throw new AppError(
-        "Unable to create deposit transaction",
-        500
-    );
-}
-
-    // Create the corresponding CREDIT ledger entry
-    const ledgerEntry = await createLedgerEntry(
-    dbClient,
-    transaction.id,
-    lockedPaymentOrder.account_id,
-    "CREDIT",
-    lockedPaymentOrder.amount_paise
-);
-
-if (!ledgerEntry) {
-    throw new AppError(
-        "Unable to create ledger entry",
-        500
-    );
-}
-
-    // Mark the payment order as successful
-  const successfulPaymentOrder = await markPaymentOrderSuccess(
-    dbClient,
-    lockedPaymentOrder.order_id,
-    razorpay_payment_id
-);
-
-if (!successfulPaymentOrder) {
-    throw new AppError(
-        "Unable to mark payment order as successful",
-        409
-    );
-}
-    // Save all changes together
-    await dbClient.query("COMMIT");
-     transactionStarted = false;
-    return {
-        message: "Payment verified and wallet credited successfully",
-        orderId: lockedPaymentOrder.order_id,
-        paymentId: razorpay_payment_id,
-        amountPaise: lockedPaymentOrder.amount_paise,
-        status: "SUCCESS",
-        alreadyProcessed: false
-    };
+    
 
 }  catch (error) {
 
@@ -469,5 +507,6 @@ if (!successfulPaymentOrder) {
 }
 module.exports = {
     createPaymentOrderService,
-    verifyPayment
+    verifyPayment,
+    processCapturedPayment
 };
