@@ -1,6 +1,7 @@
 const pool = require("../config/database");
 
- const createWebhookEvent = async (
+
+const createWebhookEvent = async (
     client,
     eventId,
     eventType,
@@ -24,6 +25,7 @@ const pool = require("../config/database");
     return result.rows[0] || null;
 };
 
+
 const findWebhookEventByEventId = async (
     client,
     eventId
@@ -40,6 +42,7 @@ const findWebhookEventByEventId = async (
     return result.rows[0] || null;
 };
 
+
 const updateWebhookEventStatus = async (
     client,
     eventId,
@@ -50,7 +53,7 @@ const updateWebhookEventStatus = async (
         SET
             status = $1,
             processed_at = CASE
-                WHEN $1 = 'PROCESSED' THEN NOW()
+                WHEN $1::varchar = 'PROCESSED'::varchar THEN NOW()
                 ELSE processed_at
             END
         WHERE event_id = $2
