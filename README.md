@@ -49,25 +49,29 @@ The project focuses on important financial-system concepts such as database tran
  ngrok                            Local webhook testing 
 
 
- ## Project Structure
 
+## Project Structure
+
+```text
 Finova/
 │
 ├── Backend/
 │   ├── src/
-│   │   ├── config/          # Database and payment gateway configuration
-│   │   ├── controllers/     # Handle incoming API requests
-│   │   ├── errors/          # Custom application errors
-│   │   ├── middleware/      # Authentication, validation and security
-│   │   ├── repository/      # Database queries
-│   │   ├── routes/          # API route definitions
-│   │   ├── services/        # Business logic
-│   │   └── utils/           # Helper functions
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── errors/
+│   │   ├── middleware/
+│   │   ├── repository/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── utils/
 │   │
-│   ├── server.js            # Starts the backend server
-│   └── package.json         # Backend dependencies
+│   ├── server.js
+│   ├── package.json
+│   └── .env.example
 │
 └── README.md
+```
 
 
 
