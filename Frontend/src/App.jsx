@@ -2,11 +2,14 @@ import { Routes, Route } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
+
 import Dashboard from "./pages/Dashboard";
+import Login from "./pages/Login";
 
 import "./App.css";
 
-function App() {
+// Layout for pages that require the dashboard sidebar and topbar
+function DashboardLayout() {
     return (
         <div className="app-container">
 
@@ -25,6 +28,20 @@ function App() {
             </main>
 
         </div>
+    );
+}
+
+function App() {
+    return (
+        <Routes>
+
+            {/* Login page without dashboard layout */}
+            <Route path="/login" element={<Login />} />
+
+            {/* Dashboard layout */}
+            <Route path="/*" element={<DashboardLayout />} />
+
+        </Routes>
     );
 }
 
