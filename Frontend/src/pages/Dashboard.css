@@ -170,3 +170,26 @@
 .transaction-amount span {
     color: #9ca3af;
 }
+
+
+/* Tablet screens */
+@media (max-width: 1000px) {
+    .summary-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Mobile screens */
+@media (max-width: 650px) {
+    .summary-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .recent-transactions {
+        padding: 18px;
+    }
+
+    .section-heading h2 {
+        font-size: 15px;
+    }
+}

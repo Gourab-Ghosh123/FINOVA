@@ -22,3 +22,53 @@
     color: #6b7280;
     font-size: 14px;
 }
+
+@media (max-width: 650px) {
+    .main-content {
+        margin-left: 70px;
+    }
+
+    .sidebar {
+        width: 70px;
+        padding: 28px 10px;
+    }
+
+    .sidebar-logo h2 {
+        font-size: 0;
+    }
+
+    .sidebar-logo h2 span {
+        font-size: 27px;
+    }
+
+    .sidebar-nav .nav-heading,
+    .nav-link span {
+        display: none;
+    }
+
+    .nav-link {
+        justify-content: center;
+        padding: 13px 0;
+    }
+
+    .sidebar-logo {
+        padding: 0;
+        text-align: center;
+    }
+
+    .dashboard-content {
+        padding: 20px 12px;
+    }
+
+    .topbar {
+        padding: 0 15px;
+    }
+
+    .topbar-search {
+        width: 180px;
+    }
+
+    .profile-info {
+        display: none;
+    }
+}
