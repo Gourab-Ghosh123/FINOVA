@@ -1,0 +1,24 @@
+.app-container {
+    min-height: 100vh;
+}
+
+.main-content {
+    margin-left: 250px;
+    min-height: 100vh;
+}
+
+.dashboard-content {
+    padding: 35px;
+}
+
+.dashboard-content h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #172033;
+    margin-bottom: 10px;
+}
+
+.dashboard-content p {
+    color: #6b7280;
+    font-size: 14px;
+}

@@ -1,0 +1,172 @@
+.dashboard-page {
+    width: 100%;
+}
+
+.page-heading {
+    margin-bottom: 30px;
+}
+
+.page-heading h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #172033;
+    margin-bottom: 8px;
+}
+
+.page-heading p {
+    color: #6b7280;
+    font-size: 14px;
+}
+
+.summary-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+}
+
+.summary-card {
+    background: #ffffff;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #6b7280;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 25px;
+}
+
+.card-top svg {
+    color: #10b981;
+}
+
+.summary-card h2 {
+    font-size: 27px;
+    font-weight: 700;
+    color: #172033;
+    margin-bottom: 9px;
+}
+
+.summary-card p {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.balance-card {
+    background: #111827;
+    border: none;
+}
+
+.balance-card .card-top,
+.balance-card h2 {
+    color: #ffffff;
+}
+
+.balance-card .card-top svg {
+    color: #10b981;
+}
+
+.balance-card p {
+    color: #9ca3af;
+}
+
+.recent-transactions {
+    background: #ffffff;
+    margin-top: 30px;
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e5e7eb;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.section-heading h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #172033;
+}
+
+.section-heading button {
+    border: none;
+    background: transparent;
+    color: #10b981;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.transaction-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.transaction-item {
+    display: flex;
+    align-items: center;
+    padding: 18px 0;
+    border-top: 1px solid #f1f3f5;
+}
+
+.transaction-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: #ecfdf5;
+    color: #10b981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+}
+
+.transaction-details {
+    flex: 1;
+}
+
+.transaction-details h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #172033;
+    margin-bottom: 5px;
+}
+
+.transaction-details p {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.transaction-amount {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.transaction-amount span {
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.transaction-amount.received {
+    color: #10b981;
+}
+
+.transaction-amount.sent {
+    color: #172033;
+}
+
+.transaction-amount span {
+    color: #9ca3af;
+}
