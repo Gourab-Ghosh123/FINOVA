@@ -1,0 +1,6 @@
+/* Registration page uses the same base design as Login */
+
+.register-container {
+    width: 100%;
+    max-width: 460px;
+}

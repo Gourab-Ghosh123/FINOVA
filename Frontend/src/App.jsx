@@ -5,6 +5,7 @@ import Topbar from "./components/Topbar";
 
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 import "./App.css";
 
@@ -37,6 +38,8 @@ function App() {
 
             {/* Login page without dashboard layout */}
             <Route path="/login" element={<Login />} />
+
+            <Route path="/register" element={<Register />} />
 
             {/* Dashboard layout */}
             <Route path="/*" element={<DashboardLayout />} />
