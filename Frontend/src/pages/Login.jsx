@@ -1,16 +1,47 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { loginUser } from "../services/authService";
+
 import "./Login.css";
 
 function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    const handleLogin = (e) => {
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const navigate = useNavigate();
+
+    const handleLogin = async (e) => {
         e.preventDefault();
 
-        console.log("Email:", email);
-        console.log("Password:", password);
+        setError("");
+        setLoading(true);
+
+        try {
+            const loginData = {
+                email,
+                password
+            };
+
+            const response = await loginUser(loginData);
+
+            const { user, token } = response.data;
+
+            localStorage.setItem("token", token);
+            localStorage.setItem("user", JSON.stringify(user));
+
+            navigate("/");
+
+        } catch (error) {
+            setError(
+                error.response?.data?.message ||
+                "Login failed. Please check your credentials."
+            );
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -43,8 +74,12 @@ function Login() {
                         required
                     />
 
-                    <button type="submit">
-                        Login
+                    {error && (
+                        <p className="error-message">{error}</p>
+                    )}
+
+                    <button type="submit" disabled={loading}>
+                        {loading ? "Logging in..." : "Login"}
                     </button>
 
                 </form>

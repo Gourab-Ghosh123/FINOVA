@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { registerUser } from "../services/authService";
+
+import "./Login.css";
 import "./Register.css";
 
 function Register() {
@@ -7,12 +10,36 @@ function Register() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    const handleRegister = (e) => {
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    const navigate = useNavigate();
+
+    const handleRegister = async (e) => {
         e.preventDefault();
 
-        console.log("Name:", name);
-        console.log("Email:", email);
-        console.log("Password:", password);
+        setError("");
+        setLoading(true);
+
+        try {
+            const userData = {
+                name,
+                email,
+                password
+            };
+
+            await registerUser(userData);
+
+            navigate("/login");
+
+        } catch (error) {
+            setError(
+                error.response?.data?.message ||
+                "Registration failed. Please try again."
+            );
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -33,6 +60,7 @@ function Register() {
                         placeholder="Enter your full name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        minLength={2}
                         required
                     />
 
@@ -51,11 +79,14 @@ function Register() {
                         placeholder="Create a password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        minLength={8}
                         required
                     />
 
-                    <button type="submit">
-                        Create Account
+                    {error && <p className="error-message">{error}</p>}
+
+                    <button type="submit" disabled={loading}>
+                        {loading ? "Creating Account..." : "Create Account"}
                     </button>
 
                 </form>
