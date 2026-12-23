@@ -36,13 +36,14 @@ function App() {
     return (
         <Routes>
 
-            {/* Login page without dashboard layout */}
+            {/* Public routes */}
             <Route path="/login" element={<Login />} />
-
             <Route path="/register" element={<Register />} />
 
-            {/* Dashboard layout */}
-            <Route path="/*" element={<DashboardLayout />} />
+            {/* Protected routes */}
+            <Route element={<ProtectedRoute />}>
+                <Route path="/*" element={<DashboardLayout />} />
+            </Route>
 
         </Routes>
     );
