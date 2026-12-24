@@ -1,7 +1,17 @@
+import { useNavigate, NavLink } from "react-router-dom";
 import { LayoutDashboard, Wallet, ArrowLeftRight, Receipt, Settings, LogOut } from "lucide-react";
 import "./Sidebar.css";
 
 function Sidebar() {
+
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        navigate("/login");
+    };
     return (
         <aside className="sidebar">
             <div className="sidebar-logo">
@@ -11,34 +21,63 @@ function Sidebar() {
             <nav className="sidebar-nav">
                 <p className="nav-heading">MENU</p>
 
-                <a href="/" className="nav-link active">
+                <NavLink
+                    to="/"
+                    end
+                    className={({ isActive }) =>
+                        isActive ? "nav-link active" : "nav-link"
+                    }
+                >
                     <LayoutDashboard size={20} />
                     <span>Dashboard</span>
-                </a>
+                </NavLink>
 
-                <a href="/wallet" className="nav-link">
+                <NavLink
+                    to="/wallet"
+                    className={({ isActive }) =>
+                        isActive ? "nav-link active" : "nav-link"
+                    }
+                >
                     <Wallet size={20} />
                     <span>My Wallet</span>
-                </a>
+                </NavLink>
 
-                <a href="/transfer" className="nav-link">
+                <NavLink
+                    to="/transfer"
+                    className={({ isActive }) =>
+                        isActive ? "nav-link active" : "nav-link"
+                    }
+                >
                     <ArrowLeftRight size={20} />
                     <span>Transfer Money</span>
-                </a>
+                </NavLink>
 
-                <a href="/transactions" className="nav-link">
+                <NavLink
+                    to="/transactions"
+                    className={({ isActive }) =>
+                        isActive ? "nav-link active" : "nav-link"
+                    }
+                >
                     <Receipt size={20} />
                     <span>Transactions</span>
-                </a>
+                </NavLink>
             </nav>
 
             <div className="sidebar-bottom">
-                <a href="/settings" className="nav-link">
-                    <Settings size={20} />
-                    <span>Settings</span>
-                </a>
+                <NavLink
+    to="/settings"
+    className={({ isActive }) =>
+        isActive ? "nav-link active" : "nav-link"
+    }
+>
+    <Settings size={20} />
+    <span>Settings</span>
+</NavLink>
 
-                <button className="nav-link logout-button">
+                <button
+                    className="nav-link logout-button"
+                    onClick={handleLogout}
+                >
                     <LogOut size={20} />
                     <span>Logout</span>
                 </button>
