@@ -34,3 +34,58 @@
     color: #64748b;
     font-size: 14px;
 }
+
+.add-money-section {
+    background: #ffffff;
+    padding: 28px;
+    border-radius: 14px;
+    margin-top: 20px;
+    max-width: 600px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.add-money-section h3 {
+    color: #172033;
+    font-size: 18px;
+}
+
+.add-money-section input {
+    padding: 12px 14px;
+    border: 1px solid #dbe1ea;
+    border-radius: 8px;
+    outline: none;
+    width: 100%;
+}
+
+.add-money-section input:focus {
+    border-color: #4f46e5;
+}
+
+.add-money-section button {
+    background: #4f46e5;
+    color: #ffffff;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.add-money-section button:hover {
+    background: #4338ca;
+}
+
+.payment-error {
+    color: #dc2626;
+    font-size: 13px;
+}
+
+.payment-success {
+    color: #16a34a;
+    font-size: 14px;
+    font-weight: 600;
+}
